@@ -7,11 +7,13 @@ import path from "node:path";
  *
  * - A folder on disk: <STORAGE_DIR or ./storage>/uploads. In Docker, mount a
  *   volume at /app/storage so uploads survive redeploys.
- * - S3-compatible object storage (Cloudflare R2, MinIO, ...) instead, when the
- *   S3_* variables are set.
+ * - Cloudflare R2, when R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+ *   and R2_BUCKET_NAME are set.
+ * - Any other S3-compatible store (MinIO, ...), when the S3_* variables are set.
  *
- * Visitors load files from S3_PUBLIC_URL when the bucket is public; otherwise
- * through this app at /files/<key> (app/files/[...path]/route.ts).
+ * Visitors load files from the bucket's public URL (R2_PUBLIC_URL or
+ * S3_PUBLIC_URL) when there is one; otherwise through this app at
+ * /files/<key> (app/files/[...path]/route.ts).
  */
 export type StoredFile = { body: Uint8Array; contentType: string };
 
@@ -40,20 +42,46 @@ export function mimeOf(key: string) {
   return MIME_BY_EXT[key.split(".").pop() ?? ""] ?? "application/octet-stream";
 }
 
+/**
+ * The first of these variables that is set. The lookup goes through a variable
+ * on purpose: `next build` would otherwise inline NEXT_PUBLIC_* names with
+ * their build-time value, and the image is built without the runtime env.
+ */
+function env(...names: string[]) {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value) return value;
+  }
+  return "";
+}
+
 export function publicUrl(key: string) {
-  const base = process.env.S3_PUBLIC_URL?.replace(/\/+$/, "");
+  const base = env("R2_PUBLIC_URL", "NEXT_PUBLIC_R2_PUBLIC_URL", "S3_PUBLIC_URL").replace(/\/+$/, "");
   return base ? `${base}/${key}` : `/files/${key}`;
 }
 
-function s3Storage(): Storage | null {
-  const { S3_ENDPOINT, S3_REGION, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET } = process.env;
-  if (!S3_ENDPOINT || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY || !S3_BUCKET) return null;
+function bucketConfig() {
+  const accountId = env("R2_ACCOUNT_ID");
+  const endpoint = env("S3_ENDPOINT") || (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : "");
+  const config = {
+    endpoint,
+    region: env("S3_REGION", "R2_REGION") || "auto",
+    accessKeyId: env("R2_ACCESS_KEY_ID", "S3_ACCESS_KEY_ID"),
+    secretAccessKey: env("R2_SECRET_ACCESS_KEY", "S3_SECRET_ACCESS_KEY"),
+    bucket: env("R2_BUCKET_NAME", "S3_BUCKET"),
+  };
+  return config.endpoint && config.accessKeyId && config.secretAccessKey && config.bucket ? config : null;
+}
 
-  const Bucket = S3_BUCKET;
+function s3Storage(): Storage | null {
+  const config = bucketConfig();
+  if (!config) return null;
+
+  const Bucket = config.bucket;
   const s3 = new S3Client({
-    endpoint: S3_ENDPOINT,
-    region: S3_REGION || "auto",
-    credentials: { accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY },
+    endpoint: config.endpoint,
+    region: config.region,
+    credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
     forcePathStyle: true,
     // S3-compatible stores don't all accept the SDK's default checksum headers.
     requestChecksumCalculation: "WHEN_REQUIRED",

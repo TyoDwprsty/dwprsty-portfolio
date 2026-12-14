@@ -19,7 +19,7 @@ npm run db:reset    # wipe it and recreate the tables
 
 Projects are case studies: each one has its own page at `/projects/<slug>` with a
 photo slider, overview, challenge, solution and impact. Uploaded images are saved in
-`./storage/uploads` (or an S3 bucket when the `S3_*` variables are set).
+`./storage/uploads` (or a Cloudflare R2 bucket when the `R2_*` variables are set).
 
 ### Changing the database schema
 
