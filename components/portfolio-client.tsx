@@ -6,7 +6,6 @@ import { motion } from 'framer-motion'
 import { Navbar } from '@/components/navbar'
 import { BioCard } from '@/components/bio-card'
 import { ProjectCard } from '@/components/project-card'
-import { ProjectModal } from '@/components/project-modal'
 import { Terminal } from 'lucide-react'
 import GithubIcon from './social-icon/GitHub'
 import LinkedInIcon from './social-icon/LinkedIn'
@@ -17,41 +16,12 @@ import TypeScriptIcon from './social-icon/TypeScript'
 import NodeJsIcon from './social-icon/nodejs'
 import TailwindCSS from './social-icon/tailwindcss.svg'
 import { LanguageProvider, useLanguage } from '@/context/language-context'
-
-interface Project {
-  id: string
-  title: string
-  description: string
-  description_id: string | null
-  project_details: string
-  project_details_id: string | null
-  techstack: string
-  project_url: string
-  image_url: string | null
-  created_at: Date
-}
-
-interface MappedProject {
-  id: string
-  title: string
-  description: string
-  description_id: string | null
-  fullDescription: string
-  techStack: string[]
-  link?: string
-  project_details: string
-  project_details_id: string | null
-  techstack: string
-  project_url: string
-  image_url: string | null
-  created_at: Date
-}
+import { pick, splitTechstack, type ProjectCardData } from '@/lib/projects'
 
 type FormStatus = 'idle' | 'loading' | 'success' | 'error'
 
-function PortfolioContent({ projects }: { projects: Project[] }) {
+function PortfolioContent({ projects }: { projects: ProjectCardData[] }) {
   const { t, lang } = useLanguage()
-  const [selectedProject, setSelectedProject] = useState<MappedProject | null>(null)
 
   // Contact form state
   const [formName, setFormName] = useState('')
@@ -247,23 +217,24 @@ function PortfolioContent({ projects }: { projects: Project[] }) {
             {t('projects_subtext')}
           </motion.p>
 
+          {projects.length === 0 && (
+            <p className="rounded-lg border border-dashed border-muted p-10 text-center text-secondary">
+              {t('projects_empty')}
+            </p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects.map((project) => {
-              const mappedProject: MappedProject = {
-                ...project,
-                description: (lang === 'id' && project.description_id) ? project.description_id : project.description,
-                fullDescription: (lang === 'id' && project.project_details_id) ? project.project_details_id : project.project_details,
-                techStack: project.techstack.split(',').map((t) => t.trim()),
-                link: project.project_url ? (project.project_url.startsWith('http') ? project.project_url : `https://${project.project_url}`) : undefined,
-              }
-              return (
-                <ProjectCard
-                  key={mappedProject.id}
-                  {...mappedProject}
-                  onClick={() => setSelectedProject(mappedProject)}
-                />
-              )
-            })}
+            {projects.map((project) => (
+              <ProjectCard
+                key={project.id}
+                href={`/projects/${project.slug}`}
+                title={project.title}
+                description={pick(lang, project.description, project.description_id)}
+                techStack={splitTechstack(project.techstack)}
+                cover={project.cover}
+                meta={[project.role, project.timeline].filter(Boolean).join(' · ')}
+                cta={t('cs_read')}
+              />
+            ))}
           </div>
         </div>
       </section>
@@ -424,19 +395,11 @@ function PortfolioContent({ projects }: { projects: Project[] }) {
         </div>
       </footer>
 
-      {/* Modal */}
-      {selectedProject && (
-        <ProjectModal
-          isOpen={!!selectedProject}
-          onClose={() => setSelectedProject(null)}
-          project={selectedProject}
-        />
-      )}
     </div>
   )
 }
 
-export default function PortfolioClient({ projects }: { projects: Project[] }) {
+export default function PortfolioClient({ projects }: { projects: ProjectCardData[] }) {
   return (
     <LanguageProvider>
       <PortfolioContent projects={projects} />

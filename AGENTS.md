@@ -8,13 +8,15 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 - **Framework**: Next.js 15 (App Router)
 - **Database ORM**: Prisma
-- **Database Provider**: Supabase PostgreSQL
-- **Authentication**: Supabase Auth
+- **Database Provider**: PostgreSQL (Dokploy in production, Docker Compose locally)
+- **Deployment**: Docker image (`Dockerfile`, Next.js `standalone` output) on Dokploy; migrations run on container start
+- **Authentication**: Single admin account from env (`ADMIN_USERNAME` / `ADMIN_PASSWORD`), HMAC-signed session cookie (`lib/session.ts`)
 - **Styling**: Tailwind CSS, shadcn/ui
-- **Admin Protection**: Next.js Middleware checks Supabase Session and verifies email.
+- **File storage**: `lib/storage.ts`, disk at `<STORAGE_DIR or ./storage>/uploads` (a mounted volume at `/app/storage` in Docker), or an S3-compatible bucket when `S3_*` env is set
+- **Admin Protection**: `proxy.ts` checks the session cookie; the admin page and server actions verify it again via `lib/auth.ts`.
 
 **Key Conventions**:
-- Supabase is used strictly for authentication and session management.
 - Prisma is used strictly for database querying and mutations.
+- Schema changes: edit `prisma/schema.prisma`, then `npx prisma migrate dev --name <change>` and commit the migration folder.
 - **Code Quality**: All code must follow ESLint guidelines and pass `npm run lint`.
 - **Deployment Readiness**: Code must successfully pass `npm run build` before considering work finished.

@@ -1,17 +1,20 @@
 import PortfolioClient from "@/components/portfolio-client";
 import { prisma } from "@/lib/prisma";
-import type { Project } from "@prisma/client";
+import { toCardData, type ProjectCardData } from "@/lib/projects";
 
-export const revalidate = 60; // Revalidate the cache every 60 seconds
-
+// Rendered per request: the Docker build has no database to prerender from,
+// and a single small query is cheap on a self-hosted Postgres.
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   // Gracefully handle DB connection errors — site stays up even if DB isn't configured yet
-  let projects: Project[] = [];
+  let projects: ProjectCardData[] = [];
   try {
-    projects = await prisma.project.findMany({
+    const rows = await prisma.project.findMany({
+      where: { published: true },
       orderBy: { created_at: "desc" },
     });
+    projects = rows.map(toCardData);
   } catch (error) {
     console.error("Failed to fetch projects from DB:", error);
   }

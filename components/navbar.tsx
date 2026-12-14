@@ -7,7 +7,7 @@ import { ThemeToggle } from './theme-toggle'
 import { useLanguage } from '@/context/language-context'
 import type { TranslationKey } from '@/lib/i18n'
 
-function LanguageToggle() {
+export function LanguageToggle() {
   const { lang, setLang } = useLanguage()
   const isId = lang === 'id'
 

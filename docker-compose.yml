@@ -1,0 +1,26 @@
+# Local PostgreSQL for development.
+#   npm run db:up       start the database (data persists in a Docker volume)
+#   npm run db:migrate  create/update the tables (prisma/migrations)
+#   npm run db:down     stop it, keeping the data
+#   npm run db:reset    wipe everything and recreate the tables
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: dwprsty-portfolio-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: portfolio
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d portfolio"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

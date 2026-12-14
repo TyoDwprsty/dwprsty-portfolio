@@ -7,9 +7,8 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    // For schema push/migrations use the session-mode pooler (port 5432)
-    // NOT the transaction-mode pooler (port 6543 with pgbouncer=true)
-    // which causes "prepared statement already exists" errors
-    url: process.env["DIRECT_URL"],
+    // Migrations use the same database as the app. DIRECT_URL is only needed
+    // if DATABASE_URL ever points at a connection pooler (e.g. PgBouncer).
+    url: process.env["DIRECT_URL"] || process.env["DATABASE_URL"],
   },
 });

@@ -1,6 +1,8 @@
 import { Toaster } from "@/components/ui/sonner";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, DM_Mono } from "next/font/google";
+import { InlineScript } from "@/components/inline-script";
+import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -38,9 +40,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${dmMono.variable} h-full antialiased`}
+      className={`dark ${geistSans.variable} ${geistMono.variable} ${dmMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        {/* Sets the theme class before first paint, so the first frame is right. */}
+        <InlineScript html={themeScript} />
+      </head>
       <body className="min-h-full flex flex-col bg-fixed">{children}<Toaster />
       </body>
     </html>

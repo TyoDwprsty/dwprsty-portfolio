@@ -2,7 +2,38 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+### Local setup
+
+1. Copy `.env.example` to `.env` and fill it in. The default `DATABASE_URL`
+   points at the local Docker database below.
+2. Start PostgreSQL in Docker and create the tables:
+
+```bash
+npm run db:up       # start the database
+npm run db:migrate  # apply prisma/migrations
+npm run db:down     # stop it, keeping the data
+npm run db:reset    # wipe it and recreate the tables
+```
+
+3. Log in at `/login` with `ADMIN_USERNAME` / `ADMIN_PASSWORD` to manage projects.
+
+Projects are case studies: each one has its own page at `/projects/<slug>` with a
+photo slider, overview, challenge, solution and impact. Uploaded images are saved in
+`./storage/uploads` (or an S3 bucket when the `S3_*` variables are set).
+
+### Changing the database schema
+
+Edit `prisma/schema.prisma`, then create a migration and commit it:
+
+```bash
+npx prisma migrate dev --name describe-the-change
+```
+
+Production applies pending migrations automatically when the container starts.
+
+### Development server
+
+Run the development server:
 
 ```bash
 npm run dev
@@ -29,8 +60,18 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deploy on Dokploy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The app ships as a Docker image (`Dockerfile`). On start it runs
+`prisma migrate deploy`, then the standalone Next.js server on port 3000.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Database**: in your Dokploy project, create a PostgreSQL database and copy its
+   *Internal Connection URL*.
+2. **Application**: create an application from this Git repository,
+   Build Type **Dockerfile**.
+3. **Environment**: set `DATABASE_URL` (the internal URL), `ADMIN_USERNAME`,
+   `ADMIN_PASSWORD`, `AUTH_SECRET` and `RESEND_API_KEY`. See `.env.example`.
+4. **Volume**: Advanced > Mounts > add a *Volume* mount with mount path
+   `/app/storage`, so uploaded images survive redeploys.
+5. **Domain**: add your domain with container port `3000` and HTTPS enabled.
+6. Deploy.

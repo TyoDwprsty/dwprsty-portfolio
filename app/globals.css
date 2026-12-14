@@ -63,9 +63,12 @@
    the original design rendered at 0.04.
 
    in each of these blocks below:
-       :root   dark default (what shows before the JS toggle runs)
-       .dark   dark theme  -- keep in sync with :root
-       .light  light theme
+       :root, .dark   dark theme (also the fallback with no class)
+       .light         light theme
+
+   The theme class is set on <html> by an inline script in
+   app/layout.tsx BEFORE first paint, so these values are right
+   from the very first frame.
 
    You do NOT need to touch public/pattern.svg — it is only the
    SHAPE. It is applied as a mask, so its own fill color is ignored
@@ -75,46 +78,7 @@
    itself) so color/opacity affect the pattern only, never page
    content. Size and scroll speed live there too.
    ============================================================ */
-:root {
-  --bg-pattern: url('/pattern.svg');
-  --bg-pattern-color: #cb2957;
-  --bg-pattern-opacity: 0.09;
-  
-  color-scheme: dark;
-  --background: #000000;
-  --foreground: #eeeeee;
-  --card: #0a0a0a;
-  --card-foreground: #eeeeee;
-  --popover: #1a1a1a;
-  --popover-foreground: #eeeeee;
-  --primary: #cb2957;
-  --primary-foreground: #eeeeee;
-  --secondary: #dddddd;
-  --secondary-foreground: #000000;
-  --muted: #333333;
-  --muted-foreground: #999999;
-  --accent: #cb2957;
-  --accent-foreground: #eeeeee;
-  --destructive: #ef4444;
-  --border: #1a1a1a;
-  --input: #1a1a1a;
-  --ring: #cb2957;
-  --chart-1: #cb2957;
-  --chart-2: #dddddd;
-  --chart-3: #666666;
-  --chart-4: #444444;
-  --chart-5: #222222;
-  --radius: 0.625rem;
-  --sidebar: #0a0a0a;
-  --sidebar-foreground: #eeeeee;
-  --sidebar-primary: #cb2957;
-  --sidebar-primary-foreground: #eeeeee;
-  --sidebar-accent: #cb2957;
-  --sidebar-accent-foreground: #eeeeee;
-  --sidebar-border: #1a1a1a;
-  --sidebar-ring: #cb2957;
-}
-
+:root,
 .dark {
   --bg-pattern: url('/pattern.svg');
   --bg-pattern-color: #cb2957;
@@ -144,6 +108,7 @@
   --chart-3: #666666;
   --chart-4: #444444;
   --chart-5: #222222;
+  --radius: 0.625rem;
   --sidebar: #0a0a0a;
   --sidebar-foreground: #eeeeee;
   --sidebar-primary: #cb2957;
@@ -191,44 +156,6 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #e0e0e0;
   --sidebar-ring: #cb2957;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    
-    color-scheme: dark;
-    --background: #000000;
-    --foreground: #eeeeee;
-    --card: #0a0a0a;
-    --card-foreground: #eeeeee;
-    --popover: #1a1a1a;
-    --popover-foreground: #eeeeee;
-    --primary: #cb2957;
-    --primary-foreground: #eeeeee;
-    --secondary: #dddddd;
-    --secondary-foreground: #000000;
-    --muted: #333333;
-    --muted-foreground: #999999;
-    --accent: #cb2957;
-    --accent-foreground: #eeeeee;
-    --destructive: #ef4444;
-    --border: #1a1a1a;
-    --input: #1a1a1a;
-    --ring: #cb2957;
-    --chart-1: #cb2957;
-    --chart-2: #dddddd;
-    --chart-3: #666666;
-    --chart-4: #444444;
-    --chart-5: #222222;
-    --sidebar: #0a0a0a;
-    --sidebar-foreground: #eeeeee;
-    --sidebar-primary: #cb2957;
-    --sidebar-primary-foreground: #eeeeee;
-    --sidebar-accent: #cb2957;
-    --sidebar-accent-foreground: #eeeeee;
-    --sidebar-border: #1a1a1a;
-    --sidebar-ring: #cb2957;
-  }
 }
 
 @layer base {
@@ -293,38 +220,49 @@
   }
 }
 
-/* View Transitions for Theme Toggle
-   The ripple is a clip-path circle animated in theme-toggle.tsx.
-   Layering is set via data-theme-transition on <html>, which the toggle
-   sets BEFORE startViewTransition and clears when the animation finishes.
-   (Keying off html.dark/.light does not work here: the class is already
-   swapped to the incoming theme by the time these pseudo-elements exist.) */
+/* ───────────────────────── Theme transition ─────────────────────────
+   A feathered circle grows from the toggle (View Transitions API), driven by
+   switchTheme() in components/theme.ts. Browsers without it, or visitors who
+   prefer reduced motion, get a cross-fade of colors instead. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-
-/* light -> dark: the incoming dark frame washes over the top */
-html[data-theme-transition="to-dark"]::view-transition-old(root) {
+::view-transition-old(root) {
   z-index: 1;
 }
-html[data-theme-transition="to-dark"]::view-transition-new(root) {
+::view-transition-new(root) {
   z-index: 2;
+  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  /* Hidden until the scripted reveal starts. Without this the new theme covers
+     the screen for a frame before the circle begins growing (the "blink"). */
+  -webkit-mask-size: 0 0;
+  mask-size: 0 0;
 }
 
-/* dark -> light: the outgoing dark frame stays on top and gets vacuumed away */
-html[data-theme-transition="to-light"]::view-transition-old(root) {
-  z-index: 2;
-}
-html[data-theme-transition="to-light"]::view-transition-new(root) {
-  z-index: 1;
+/* While the new snapshot is live, color transitions would replay old->new
+   inside the circle, so they are switched off for the length of the switch. */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    fill 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    stroke 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.7s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }

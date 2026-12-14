@@ -1,19 +1,25 @@
-import { type NextRequest } from 'next/server'
-import { updateSession } from '@/utils/supabase/middleware'
+import { NextResponse, type NextRequest } from 'next/server'
+import { SESSION_COOKIE, verifySessionToken } from '@/lib/session'
 
+// Optimistic check only: the admin page and its server actions verify the
+// session again on the server.
 export async function proxy(request: NextRequest) {
-  return await updateSession(request)
+  const isAuthenticated = await verifySessionToken(
+    request.cookies.get(SESSION_COOKIE)?.value
+  )
+  const { pathname } = request.nextUrl
+
+  if ((pathname.startsWith('/admin') || pathname.startsWith('/preview')) && !isAuthenticated) {
+    return NextResponse.redirect(new URL('/login', request.url))
+  }
+
+  if (pathname === '/login' && isAuthenticated) {
+    return NextResponse.redirect(new URL('/admin', request.url))
+  }
+
+  return NextResponse.next()
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * Feel free to modify this pattern to include more paths.
-     */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
-  ],
+  matcher: ['/admin/:path*', '/preview/:path*', '/login'],
 }
