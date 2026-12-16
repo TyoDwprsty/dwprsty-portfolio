@@ -3,13 +3,19 @@ import { requireAdmin } from "@/lib/auth";
 import { toDraft } from "@/lib/projects";
 import { PageHeader } from "@/components/admin/fields";
 import { ProjectsEditor } from "@/components/admin/projects-editor";
+import { DbUnavailable } from "@/components/admin/db-unavailable";
 
 export default async function AdminPage() {
   await requireAdmin();
 
-  const projects = await prisma.project.findMany({
-    orderBy: { created_at: "desc" },
-  });
+  let projects = null;
+  try {
+    projects = await prisma.project.findMany({
+      orderBy: { created_at: "desc" },
+    });
+  } catch (error) {
+    console.error("Failed to load projects:", error);
+  }
 
   return (
     <>
@@ -17,7 +23,7 @@ export default async function AdminPage() {
         title="Projects"
         description="Everything here shows up in the Projects section of the website as soon as you save. Newest projects appear first."
       />
-      <ProjectsEditor initial={projects.map(toDraft)} />
+      {projects ? <ProjectsEditor initial={projects.map(toDraft)} /> : <DbUnavailable />}
     </>
   );
 }

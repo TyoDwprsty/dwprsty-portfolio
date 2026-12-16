@@ -34,3 +34,29 @@ model Project {
 
   @@map("projects")
 }
+
+// Messages from the contact form. Saved before the email notification is tried,
+// so a message is never lost when email delivery fails.
+model ContactMessage {
+  id         String   @id @default(uuid())
+  name       String
+  email      String
+  message    String
+  read       Boolean  @default(false)
+  email_sent Boolean  @default(false) // whether the Resend notification went out
+  created_at DateTime @default(now())
+
+  @@index([created_at])
+  @@map("contact_messages")
+}
+
+// Failed admin logins per client IP: 3 failures lock that IP out for 30 minutes
+// (lib/login-limit.ts).
+model LoginAttempt {
+  key          String    @id // client IP
+  failures     Int       @default(0)
+  last_failure DateTime  @default(now())
+  locked_until DateTime?
+
+  @@map("login_attempts")
+}

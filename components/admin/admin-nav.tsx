@@ -6,18 +6,22 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, LogOut } from "lucide-react";
 import { logout } from "@/app/login/actions";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BrandImage } from "@/components/brand";
 
-const ITEMS = [{ href: "/admin", label: "Projects" }] as const;
+const ITEMS = [
+  { href: "/admin", label: "Projects" },
+  { href: "/admin/messages", label: "Messages" },
+] as const;
 
-export function AdminNav({ user }: { user: string }) {
+export function AdminNav({ user, unread = 0 }: { user: string; unread?: number }) {
   const path = usePathname();
 
   return (
     <aside className="flex flex-col gap-4 md:sticky md:top-10 md:h-[calc(100dvh-80px)]">
       <div className="flex items-center justify-between gap-3 rounded-3xl border border-muted bg-card/85 px-5 py-4 backdrop-blur-sm">
         <div>
-          <div className="text-[17px] font-extrabold tracking-[-0.02em] text-foreground">Dprasetyo</div>
-          <div className="font-mono text-[13px] text-primary">Admin panel</div>
+          <BrandImage asset="logo" className="-ml-1 h-8" />
+          <div className="mt-0.5 font-mono text-[13px] text-primary">Admin panel</div>
         </div>
         <ThemeToggle />
       </div>
@@ -44,6 +48,14 @@ export function AdminNav({ user }: { user: string }) {
                 />
               )}
               <span className="relative">{item.label}</span>
+              {item.href === "/admin/messages" && unread > 0 && (
+                <span
+                  aria-label={`${unread} unread`}
+                  className="relative ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground tabular-nums shadow-[0_0_14px_-2px_var(--primary)]"
+                >
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              )}
             </Link>
           );
         })}

@@ -1,14 +1,36 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { login } from "./actions";
 
 const inputClass =
   "w-full px-3 py-2 bg-background border border-muted rounded focus:outline-none focus:ring-2 focus:ring-primary";
 
+/** mm:ss until the lockout ends, ticking every second; null when not locked. */
+function useCountdown(until?: string): string | null {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    if (!until) return;
+    const tick = () => setNow(Date.now());
+    const first = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 1000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+  }, [until]);
+  if (!until || now === null) return null;
+  const left = Math.ceil((new Date(until).getTime() - now) / 1000);
+  if (left <= 0) return null;
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+}
+
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(login, undefined);
+  const countdown = useCountdown(state?.lockedUntil);
+  // Counting down from the server's answer; once it runs out the form opens again.
+  const locked = Boolean(state?.lockedUntil) && countdown !== null;
 
   return (
     <div className="min-h-screen flex items-center justify-center text-foreground">
@@ -53,18 +75,26 @@ export default function LoginPage() {
             />
           </div>
 
-          {state?.error && (
+          {locked ? (
             <p role="alert" className="text-sm text-red-500">
-              {state.error}
+              Too many failed attempts. Try again in{" "}
+              <span className="font-mono font-semibold tabular-nums">{countdown}</span>.
             </p>
+          ) : (
+            state?.error &&
+            !state.lockedUntil && (
+              <p role="alert" className="text-sm text-red-500">
+                {state.error}
+              </p>
+            )
           )}
 
           <button
             type="submit"
-            disabled={pending}
-            className="w-full px-4 py-3 bg-primary text-primary-foreground font-semibold rounded hover:bg-accent transition-colors disabled:opacity-60"
+            disabled={pending || locked}
+            className="w-full px-4 py-3 bg-primary text-primary-foreground font-semibold rounded hover:bg-accent transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {pending ? "Signing in..." : "Sign in"}
+            {pending ? "Signing in..." : locked ? "Locked" : "Sign in"}
           </button>
         </form>
       </motion.div>
