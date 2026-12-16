@@ -1,11 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Menu, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ThemeToggle } from './theme-toggle'
+import { BrandImage } from './brand'
+import { MobileMenu } from './mobile-menu'
 import { useLanguage } from '@/context/language-context'
 import type { TranslationKey } from '@/lib/i18n'
+import { GLIDE_EVENT, smoothScrollTo, type GlideDetail } from '@/lib/smooth-scroll'
 
 export function LanguageToggle() {
   const { lang, setLang } = useLanguage()
@@ -67,14 +70,56 @@ export function LanguageToggle() {
   )
 }
 
+const SECTIONS = ['home', 'about', 'projects', 'contact']
+
+/** The section under the observer's line, 40% down the viewport. */
+function sectionAtLine(): string | null {
+  const line = window.innerHeight * 0.4
+  for (const id of SECTIONS) {
+    const r = document.getElementById(id)?.getBoundingClientRect()
+    if (r && r.top <= line && r.bottom > line) return id
+  }
+  return null
+}
+
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
+  const closeMenu = useCallback(() => setIsOpen(false), [])
   const [activeSection, setActiveSection] = useState('home')
   const { t } = useLanguage()
+  // While the page glides to a section (from the menu, the hero buttons, anywhere),
+  // the sections it passes must not take the highlight: it goes straight to the
+  // target. The number tells glides apart.
+  const glide = useRef(0)
+  const gliding = useRef(false)
+
+  useEffect(() => {
+    const onGlide = (e: Event) => {
+      const detail = (e as CustomEvent<GlideDetail>).detail
+      if (detail.phase === 'start') {
+        glide.current++
+        gliding.current = true
+        setActiveSection(detail.id)
+        return
+      }
+      const id = glide.current
+      const { arrived } = detail
+      // A frame later, so observer reports from the glide's last frames are skipped too.
+      requestAnimationFrame(() => {
+        if (id !== glide.current) return // a newer glide owns the highlight
+        gliding.current = false
+        // Stopped halfway by the visitor: highlight where the page actually is.
+        if (!arrived) setActiveSection((current) => sectionAtLine() ?? current)
+      })
+    }
+    window.addEventListener(GLIDE_EVENT, onGlide)
+    return () => window.removeEventListener(GLIDE_EVENT, onGlide)
+  }, [])
 
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
+        if (gliding.current) return
         const visibleSection = entries.find((entry) => entry.isIntersecting)
         if (visibleSection) {
           setActiveSection(visibleSection.target.id)
@@ -85,8 +130,7 @@ export function Navbar() {
       }
     )
 
-    const sections = ['home', 'about', 'projects', 'contact']
-    sections.forEach((id) => {
+    SECTIONS.forEach((id) => {
       const element = document.getElementById(id)
       if (element) observer.observe(element)
     })
@@ -95,13 +139,9 @@ export function Navbar() {
   }, [])
 
 
+  // The highlight follows through GLIDE_EVENT above.
   const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId)
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' })
-      setActiveSection(sectionId)
-      setIsOpen(false)
-    }
+    if (smoothScrollTo(sectionId)) setIsOpen(false)
   }
 
   const navItems: { id: string; labelKey: TranslationKey }[] = [
@@ -171,9 +211,16 @@ export function Navbar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2, duration: 0.5 }}
-            className="text-xl font-bold text-primary"
+            className="flex items-center"
           >
-            Dprasetyo
+            <button
+              type="button"
+              onClick={() => scrollToSection('home')}
+              aria-label="Back to top"
+              className="flex cursor-pointer items-center"
+            >
+              <BrandImage asset="logo" className="h-8" priority />
+            </button>
           </motion.div>
 
           {/* Mobile Controls */}
@@ -220,76 +267,13 @@ export function Navbar() {
         </div>
       </motion.nav>
 
-      {/* Modern Mobile Menu Overlay */}
-      <AnimatePresence>
-        {isOpen && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setIsOpen(false)}
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden"
-            />
-
-            {/* Slide-up Panel */}
-            <motion.div
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="fixed bottom-0 left-0 right-0 bg-card border-t-2 border-muted rounded-t-3xl z-50 md:hidden max-h-[90vh]"
-            >
-              {/* Handle bar */}
-              <div className="flex justify-center pt-3 pb-2">
-                <div className="w-12 h-1 bg-muted rounded-full" />
-              </div>
-
-              {/* Menu items */}
-              <div className="px-6 py-4 space-y-2 max-h-[70vh] overflow-y-auto">
-                <div className="mb-6">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">
-                    Navigation
-                  </p>
-                  <div className="space-y-1">
-                    {navItems.map((item, index) => (
-                      <motion.button
-                        key={item.id}
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: index * 0.08, duration: 0.3 }}
-                        onClick={() => scrollToSection(item.id)}
-                        className={`w-full text-left px-4 py-3 rounded-xl font-medium transition-all ${
-                          activeSection === item.id
-                            ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30'
-                            : 'text-foreground hover:bg-muted/50'
-                        }`}
-                      >
-                        {t(item.labelKey)}
-                      </motion.button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Theme info */}
-                <div className="pt-4 border-t border-muted">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                    Appearance
-                  </p>
-                  <p className="text-xs text-foreground/70">
-                    Use the toggle above to change appearance.
-                  </p>
-                </div>
-
-                {/* Bottom spacing */}
-                <div className="pb-4" />
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <MobileMenu
+        open={isOpen}
+        onClose={closeMenu}
+        items={navItems}
+        active={activeSection}
+        onNavigate={scrollToSection}
+      />
     </>
   )
 }

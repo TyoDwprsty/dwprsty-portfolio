@@ -15,10 +15,7 @@ export function ThemeToggle({
   const theme = useTheme();
   const isDark = theme === "dark";
 
-  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    switchTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-  };
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => switchTheme(e.currentTarget);
 
   return (
     <button

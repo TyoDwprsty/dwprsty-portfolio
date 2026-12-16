@@ -55,6 +55,9 @@
 
        --bg-pattern-color     any hex color
        --bg-pattern-opacity   0 = invisible, 1 = solid
+       --bg-pattern-opacity-mobile   same, on screens under 768px:
+                              the thin lines render fainter on phones,
+                              so they get a stronger value
 
    NOTE: useful values here are SMALL (0.03 - 0.12). This opacity
    dims the whole flattened layer, whereas the old inline SVG used
@@ -83,6 +86,7 @@
   --bg-pattern: url('/pattern.svg');
   --bg-pattern-color: #cb2957;
   --bg-pattern-opacity: 0.2;
+  --bg-pattern-opacity-mobile: 0.32;
   
   color-scheme: dark;
   --background: #000000;
@@ -123,6 +127,7 @@
   --bg-pattern: url('/pattern.svg');
   --bg-pattern-color: #cb2957;
   --bg-pattern-opacity: 0.04;
+  --bg-pattern-opacity-mobile: 0.08;
   
   color-scheme: light;
   --background: #ffffff;
@@ -196,6 +201,11 @@
     mask-size: 600px 600px;
     opacity: var(--bg-pattern-opacity);
     animation: scrollBg 40s linear infinite;
+  }
+  @media (max-width: 767px) {
+    body::before {
+      opacity: var(--bg-pattern-opacity-mobile, var(--bg-pattern-opacity));
+    }
   }
   html {
     @apply font-sans;

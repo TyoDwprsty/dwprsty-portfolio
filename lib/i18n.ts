@@ -7,6 +7,9 @@ export const translations = {
     nav_about: "About",
     nav_projects: "Projects",
     nav_contact: "Contact",
+    menu_role: "Full Stack Developer",
+    menu_connect: "Say hello",
+    menu_close: "Close menu",
 
     // Hero
     hero_title: "Hi, I'm Dwi",
@@ -77,6 +80,9 @@ export const translations = {
     nav_about: "Tentang",
     nav_projects: "Proyek",
     nav_contact: "Kontak",
+    menu_role: "Full Stack Developer",
+    menu_connect: "Sapa saya",
+    menu_close: "Tutup menu",
 
     // Hero
     hero_title: "Hai, Saya Dwi",

@@ -1,12 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import Image from 'next/image'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Navbar } from '@/components/navbar'
 import { BioCard } from '@/components/bio-card'
 import { ProjectCard } from '@/components/project-card'
-import { Terminal } from 'lucide-react'
+import CodeXmlIcon from './ui/code-xml-icon'
 import GithubIcon from './social-icon/GitHub'
 import LinkedInIcon from './social-icon/LinkedIn'
 import MailFilledIcon from './social-icon/Mail'
@@ -14,11 +13,18 @@ import ReactIcon from './social-icon/React'
 import NextJsIcon from './social-icon/NextJs'
 import TypeScriptIcon from './social-icon/TypeScript'
 import NodeJsIcon from './social-icon/nodejs'
-import TailwindCSS from './social-icon/tailwindcss.svg'
+import TailwindCSSIcon from './social-icon/TailwindCSS'
 import { LanguageProvider, useLanguage } from '@/context/language-context'
 import { pick, splitTechstack, type ProjectCardData } from '@/lib/projects'
+import { smoothScrollTo } from '@/lib/smooth-scroll'
 
 type FormStatus = 'idle' | 'loading' | 'success' | 'error'
+
+/** Anchor click handler: glide to the section instead of the browser's jump cut. */
+const glideTo = (id: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+  if (smoothScrollTo(id)) e.preventDefault()
+}
 
 function PortfolioContent({ projects }: { projects: ProjectCardData[] }) {
   const { t, lang } = useLanguage()
@@ -27,6 +33,12 @@ function PortfolioContent({ projects }: { projects: ProjectCardData[] }) {
   const [formName, setFormName] = useState('')
   const [formEmail, setFormEmail] = useState('')
   const [formMessage, setFormMessage] = useState('')
+  // Spam traps: a field only bots fill in, and how long the form was open before sending.
+  const [formWebsite, setFormWebsite] = useState('')
+  const formOpenedAt = useRef(0)
+  useEffect(() => {
+    formOpenedAt.current = Date.now()
+  }, [])
   const [formStatus, setFormStatus] = useState<FormStatus>('idle')
   const [formError, setFormError] = useState('')
 
@@ -39,7 +51,13 @@ function PortfolioContent({ projects }: { projects: ProjectCardData[] }) {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: formName, email: formEmail, message: formMessage }),
+        body: JSON.stringify({
+          name: formName,
+          email: formEmail,
+          message: formMessage,
+          website: formWebsite,
+          elapsed: Date.now() - formOpenedAt.current,
+        }),
       })
       const data = await res.json()
 
@@ -90,6 +108,7 @@ function PortfolioContent({ projects }: { projects: ProjectCardData[] }) {
           >
             <motion.a
               href="#projects"
+              onClick={glideTo('projects')}
               whileHover={{ scale: 1.05, boxShadow: '0 0 20px rgba(203, 41, 87, 0.4)' }}
               whileTap={{ scale: 0.95 }}
               className="px-8 py-3 bg-primary text-primary-foreground font-semibold rounded transition-colors"
@@ -98,6 +117,7 @@ function PortfolioContent({ projects }: { projects: ProjectCardData[] }) {
             </motion.a>
             <motion.a
               href="#contact"
+              onClick={glideTo('contact')}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="px-8 py-3 bg-muted text-secondary font-semibold rounded border border-muted hover:border-primary hover:bg-[rgba(203,41,87,0.1)] transition-colors duration-300"
@@ -150,10 +170,10 @@ function PortfolioContent({ projects }: { projects: ProjectCardData[] }) {
                     'Next.js',
                     'TypeScript',
                     'Node.js',
-                    'PostgreSQL',
+                    'Prisma ORM',
                     'Laravel',
                     'Tailwind CSS',
-                    'Vue.js',
+                    'Claude AI',
                   ].map((skill, index) => {
                     const getSkillIcon = (name: string) => {
                       switch (name) {
@@ -164,12 +184,12 @@ function PortfolioContent({ projects }: { projects: ProjectCardData[] }) {
                         case 'Node.js':
                           return <NodeJsIcon size={16} className="text-primary group-hover:text-accent" />
                         case 'Tailwind CSS':
-                          return <Image src={TailwindCSS} alt="Tailwind CSS" width={16} height={16} className="text-primary group-hover:text-accent" />
+                          return <TailwindCSSIcon size={16} className="text-primary group-hover:text-accent" />
                         case 'TypeScript':
                           return <TypeScriptIcon size={16} className="text-primary group-hover:text-accent" />
                           
                         default:
-                          return <Terminal size={16} className="text-primary group-hover:text-accent" />
+                          return <CodeXmlIcon size={16} className="text-primary group-hover:text-accent" />
                       }
                     }
 
@@ -302,6 +322,19 @@ function PortfolioContent({ projects }: { projects: ProjectCardData[] }) {
             </div>
 
             <form className="space-y-4" onSubmit={handleContactSubmit}>
+              {/* Honeypot: hidden from people and screen readers, filled in by bots. */}
+              <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                <label htmlFor="contact-website">Website</label>
+                <input
+                  id="contact-website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formWebsite}
+                  onChange={(e) => setFormWebsite(e.target.value)}
+                />
+              </div>
               <div>
                 <label htmlFor="contact-name" className="block text-sm font-medium text-primary mb-2">{t('contact_name_label')}</label>
                 <input

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { BrandImage } from "@/components/brand";
 import { LanguageToggle } from "@/components/navbar";
 import GithubIcon from "@/components/social-icon/GitHub";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -80,15 +81,28 @@ function CaseStudyContent({
         transition={{ duration: 0.5 }}
         className="fixed inset-x-0 top-0 z-50 px-4 pt-4 md:pt-6"
       >
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between rounded-full border border-muted bg-background/80 px-3 pl-4 shadow-lg backdrop-blur">
+        <div className="relative mx-auto flex h-14 max-w-3xl items-center justify-between rounded-full border border-muted bg-background/80 px-3 pl-4 shadow-lg backdrop-blur">
           <Link
             href="/#projects"
             className="group flex items-center gap-2 text-sm font-medium text-secondary transition-colors hover:text-primary"
           >
             <ArrowLeft size={16} className="transition-transform duration-300 group-hover:-translate-x-0.5" />
-            {t("cs_back")}
+            {/* Below 360px only the arrow shows, so the centered mark has room. */}
+            <span className="hidden min-[360px]:inline">{t("cs_back")}</span>
           </Link>
-          <span className="hidden text-sm font-bold text-primary sm:block">Dprasetyo</span>
+          {/* Truly centered, whatever the widths on either side: the mark on phones, the full logo from sm up. */}
+          <Link
+            href="/"
+            aria-label="Dprasetyo home"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform duration-300 hover:scale-105"
+          >
+            <span className="flex sm:hidden">
+              <BrandImage asset="mark" className="h-7" priority />
+            </span>
+            <span className="hidden sm:flex">
+              <BrandImage asset="logo" className="h-8" priority />
+            </span>
+          </Link>
           <div className="flex items-center gap-2">
             <LanguageToggle />
             <ThemeToggle iconSize={18} />

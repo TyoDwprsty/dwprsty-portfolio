@@ -2,13 +2,14 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Terminal } from 'lucide-react'
-import Image from 'next/image'
+import { X } from 'lucide-react'
+import CodeXmlIcon from './ui/code-xml-icon'
+import { LivingMark, type LivingMarkHandle } from './brand'
 import ReactIcon from './social-icon/React'
 import NextJsIcon from './social-icon/NextJs'
 import TypeScriptIcon from './social-icon/TypeScript'
 import NodeJsIcon from './social-icon/nodejs'
-import TailwindCSS from './social-icon/tailwindcss.svg'
+import TailwindCSSIcon from './social-icon/TailwindCSS'
 
 interface BioInspectionModalProps {
   isOpen: boolean
@@ -19,6 +20,14 @@ export function BioInspectionModal({ isOpen, onClose }: BioInspectionModalProps)
   const [rotationY, setRotationY] = useState(0)
   const [rotationX, setRotationX] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
+  const eye = useRef<LivingMarkHandle>(null)
+
+  // A blink as the card lands, to show the eye is alive.
+  useEffect(() => {
+    if (!isOpen) return
+    const t = window.setTimeout(() => eye.current?.blink(), 700)
+    return () => window.clearTimeout(t)
+  }, [isOpen])
 
   // Handle ESC key
   useEffect(() => {
@@ -34,27 +43,36 @@ export function BioInspectionModal({ isOpen, onClose }: BioInspectionModalProps)
     }
   }, [isOpen, onClose])
 
-  // Handle mouse move for 3D rotation
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  // 3D tilt follows the mouse on hover, or a finger while it is dragged across
+  // the card. Touch used to fire a lone synthetic mousemove on tap with no
+  // mouseleave, which left the card stuck at an angle on phones.
+  const tiltTo = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!containerRef.current) return
 
     const rect = containerRef.current.getBoundingClientRect()
-    const centerX = rect.width / 2
-    const centerY = rect.height / 2
+    const clamp = (n: number) => Math.max(-1, Math.min(1, n))
+    // -1 … 1 from the card's center; clamped because a captured finger can leave the card.
+    const nx = clamp(((e.clientX - rect.left) / rect.width) * 2 - 1)
+    const ny = clamp(((e.clientY - rect.top) / rect.height) * 2 - 1)
+    const max = e.pointerType === 'mouse' ? 25 : 12
 
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-
-    const angleY = ((x - centerX) / centerX) * 25
-    const angleX = ((centerY - y) / centerY) * 25
-
-    setRotationY(angleY)
-    setRotationX(angleX)
+    setRotationY(nx * max)
+    setRotationX(-ny * max)
   }
 
-  const handleMouseLeave = () => {
+  const resetTilt = () => {
     setRotationY(0)
     setRotationX(0)
+  }
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse') return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    tiltTo(e)
+  }
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' || e.currentTarget.hasPointerCapture(e.pointerId)) tiltTo(e)
   }
 
   const techStack = ['React', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Node.js', 'PostgreSQL']
@@ -81,9 +99,12 @@ export function BioInspectionModal({ isOpen, onClose }: BioInspectionModalProps)
             {/* 3D Card Container */}
             <div
               ref={containerRef}
-              onMouseMove={handleMouseMove}
-              onMouseLeave={handleMouseLeave}
-              className="relative h-96 cursor-grab active:cursor-grabbing"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={resetTilt}
+              onPointerCancel={resetTilt}
+              onPointerLeave={resetTilt}
+              className="relative cursor-grab touch-none select-none active:cursor-grabbing"
               style={{
                 perspective: '1000px',
               }}
@@ -95,14 +116,14 @@ export function BioInspectionModal({ isOpen, onClose }: BioInspectionModalProps)
                   rotateX: rotationX,
                 }}
                 transition={{ type: 'spring', stiffness: 100, damping: 15 }}
-                className="w-full h-full"
+                className="w-full"
                 style={{
                   transformStyle: 'preserve-3d',
                 }}
               >
-                {/* Front of card */}
+                {/* Front of card: in the flow (not absolute) so it grows with its content on narrow screens */}
                 <div
-                  className="absolute inset-0 bg-gradient-to-br from-card to-background border border-muted rounded-2xl p-8 flex flex-col justify-between shadow-2xl"
+                  className="relative min-h-96 bg-gradient-to-br from-card to-background border border-muted rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-2xl"
                   style={{
                     backfaceVisibility: 'hidden',
                   }}
@@ -119,12 +140,13 @@ export function BioInspectionModal({ isOpen, onClose }: BioInspectionModalProps)
                   />
 
                   {/* Header */}
+                  <div className="flex items-start justify-between gap-4">
                   <div>
                     <motion.h2
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.2 }}
-                      className="text-4xl font-bold text-primary mb-2"
+                      className="text-3xl sm:text-4xl font-bold text-primary mb-2"
                     >
                       Dwi Prasetyo
                     </motion.h2>
@@ -136,6 +158,21 @@ export function BioInspectionModal({ isOpen, onClose }: BioInspectionModalProps)
                     >
                       Full Stack Developer
                     </motion.p>
+                  </div>
+                    {/* The mark's eye looks where the card is tilted. Solid tile: LivingMark needs a flat surface. */}
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
+                      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                      transition={{ delay: 0.25, type: 'spring', stiffness: 260, damping: 18 }}
+                      className="grid size-14 shrink-0 place-items-center rounded-2xl border border-primary/25 bg-card shadow-[0_0_24px_-8px_rgba(203,41,87,0.45)] sm:size-16"
+                    >
+                      <LivingMark
+                        ref={eye}
+                        look={{ x: rotationY / 15, y: -rotationX / 15 }}
+                        surface="var(--card)"
+                        className="h-8 sm:h-9"
+                      />
+                    </motion.div>
                   </div>
 
                   {/* Bio and Tech Stack */}
@@ -164,11 +201,11 @@ export function BioInspectionModal({ isOpen, onClose }: BioInspectionModalProps)
                               case 'Node.js':
                                 return <NodeJsIcon size={12} className="text-primary group-hover:text-accent mr-1" />
                               case 'Tailwind CSS':
-                                return <Image src={TailwindCSS} alt="Tailwind CSS" width={12} height={12} className="text-primary group-hover:text-accent mr-1" />
+                                return <TailwindCSSIcon size={12} className="text-primary group-hover:text-accent mr-1" />
                               case 'TypeScript':
                                 return <TypeScriptIcon size={12} className="text-primary group-hover:text-accent mr-1" />
                               default:
-                                return <Terminal size={12} className="text-primary group-hover:text-accent mr-1" />
+                                return <CodeXmlIcon size={12} className="text-primary group-hover:text-accent mr-1" />
                             }
                           }
                           return (

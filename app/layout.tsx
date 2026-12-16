@@ -30,6 +30,8 @@ export const metadata: Metadata = {
     },
   ],
   keywords: ["Fullstack Developer", "Website Developer", "React", "Next.js", "Node.js", "PostgreSQL", "Tailwind CSS"],
+  // Home-screen icon on iOS; the browser tab uses app/favicon.ico.
+  icons: { apple: "/images/icon-dark-512.png" },
 };
 
 export default function RootLayout({
