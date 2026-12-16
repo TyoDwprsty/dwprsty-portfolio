@@ -6,6 +6,7 @@ import { slugify, splitTechstack, type ProjectDraft, type ProjectField } from "@
 import { Field, Tabs, TextArea, TextField, Toggle } from "./fields";
 import { GalleryField } from "./gallery-field";
 import { MetricsField } from "./metrics-field";
+import { TranslateAssist } from "./translate-assist";
 
 type Tab = "basics" | "gallery" | "story" | "impact";
 
@@ -86,6 +87,13 @@ export function ProjectEditor({
               hint="Optional. Falls back to English when empty."
             />
           </div>
+          <TranslateAssist
+            id={project.description_id}
+            en={project.description}
+            onId={(description_id) => update({ description_id })}
+            onEn={(description) => update({ description })}
+            short
+          />
 
           <div className="grid gap-5 md:grid-cols-3">
             <TextField label="Role" value={project.role} onChange={(role) => update({ role })} placeholder="Fullstack Developer" />
@@ -252,6 +260,7 @@ function Pair({
         <TextArea label="English" value={en} onChange={onEn} rows={6} />
         <TextArea label="Indonesian (optional)" value={id} onChange={onId} rows={6} hint="Falls back to English when empty." />
       </div>
+      <TranslateAssist id={id} en={en} onId={onId} onEn={onEn} />
     </div>
   );
 }

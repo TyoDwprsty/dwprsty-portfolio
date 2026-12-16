@@ -70,7 +70,7 @@ The app ships as a Docker image (`Dockerfile`). On start it runs
 2. **Application**: create an application from this Git repository,
    Build Type **Dockerfile**.
 3. **Environment**: set `DATABASE_URL` (the internal URL), `ADMIN_USERNAME`,
-   `ADMIN_PASSWORD`, `AUTH_SECRET` and `RESEND_API_KEY`. See `.env.example`.
+   `ADMIN_PASSWORD`, `AUTH_SECRET`, `RESEND_API_KEY` and `GROQ_API_KEY`. See `.env.example`.
 4. **Volume**: Advanced > Mounts > add a *Volume* mount with mount path
    `/app/storage`, so uploaded images survive redeploys.
 5. **Domain**: add your domain with container port `3000` and HTTPS enabled.
