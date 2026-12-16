@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 
 // Brute-force protection for the admin login: 3 wrong attempts from one IP lock
@@ -10,20 +9,7 @@ export const LOCK_MS = 30 * 60 * 1000;
 /** A lone mistake is forgotten after this long without another one. */
 const FORGET_MS = LOCK_MS;
 
-/**
- * The visitor's IP. In production Dokploy's Traefik sets X-Real-IP and rewrites
- * X-Forwarded-For (it does not trust the client's own); CF-Connecting-IP comes
- * first for when the domain is proxied through Cloudflare.
- */
-export async function clientIp(): Promise<string> {
-  const h = await headers();
-  return (
-    h.get("cf-connecting-ip")?.trim() ||
-    h.get("x-real-ip")?.trim() ||
-    h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
-}
+export { clientIp } from "@/lib/client-ip";
 
 export type Attempt =
   | { allowed: false; lockedUntil: Date }
